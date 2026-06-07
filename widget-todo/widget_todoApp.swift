@@ -1,32 +1,58 @@
-//
-//  widget_todoApp.swift
-//  widget-todo
-//
-//  Created by Jyotil Raval on 2026-06-07.
-//
-
 import SwiftUI
 import SwiftData
 
 @main
 struct widget_todoApp: App {
-    var sharedModelContainer: ModelContainer = {
-        let schema = Schema([
-            Item.self,
-        ])
-        let modelConfiguration = ModelConfiguration(schema: schema, isStoredInMemoryOnly: false)
-
-        do {
-            return try ModelContainer(for: schema, configurations: [modelConfiguration])
-        } catch {
-            fatalError("Could not create ModelContainer: \(error)")
-        }
-    }()
+    @Environment(\.scenePhase) private var scenePhase
 
     var body: some Scene {
         WindowGroup {
-            ContentView()
+            MainTabView()
         }
-        .modelContainer(sharedModelContainer)
+        .modelContainer(SharedDataStore.shared.container)
+        .onChange(of: scenePhase) { _, newPhase in
+            if newPhase == .active {
+                MigrationService.migrate(in: SharedDataStore.shared.container.mainContext)
+            }
+        }
+    }
+}
+
+struct MainTabView: View {
+    @Query private var allItems: [TodoItem]
+    @State private var selectedTab = 0
+
+    private var completedCount: Int {
+        allItems.filter { $0.isCompleted }.count
+    }
+
+    var body: some View {
+        TabView(selection: $selectedTab) {
+            TodayView()
+                .tag(0)
+                .tabItem { Label("Today", systemImage: "checklist") }
+
+            TomorrowView()
+                .tag(1)
+                .tabItem { Label("Tomorrow", systemImage: "calendar.badge.clock") }
+
+            SomedayView()
+                .tag(2)
+                .tabItem { Label("Someday", systemImage: "tray.full") }
+
+            CompletedView()
+                .badge(completedCount)
+                .tag(3)
+                .tabItem { Label("Completed", systemImage: "checkmark.circle") }
+        }
+        .onOpenURL { url in
+            switch url.host {
+            case "today":     selectedTab = 0
+            case "tomorrow":  selectedTab = 1
+            case "someday":   selectedTab = 2
+            case "completed": selectedTab = 3
+            default: break
+            }
+        }
     }
 }
