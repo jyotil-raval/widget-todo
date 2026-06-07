@@ -24,7 +24,7 @@ struct TaskSnapshot: Identifiable {
 
 // MARK: - Provider
 
-struct TodoWidgetProvider: TimelineProvider {
+struct TodoWidgetProvider: @MainActor TimelineProvider {
     func placeholder(in context: Context) -> TodoWidgetEntry {
         TodoWidgetEntry(
             date: Date(),
@@ -39,11 +39,11 @@ struct TodoWidgetProvider: TimelineProvider {
         )
     }
 
-    func getSnapshot(in context: Context, completion: @escaping (TodoWidgetEntry) -> Void) {
+    @MainActor func getSnapshot(in context: Context, completion: @escaping (TodoWidgetEntry) -> Void) {
         completion(buildEntry())
     }
 
-    func getTimeline(in context: Context, completion: @escaping (Timeline<TodoWidgetEntry>) -> Void) {
+    @MainActor func getTimeline(in context: Context, completion: @escaping (Timeline<TodoWidgetEntry>) -> Void) {
         let container = SharedDataStore.shared.container
         MigrationService.migrate(in: container.mainContext)
         let entry = buildEntry()
@@ -52,7 +52,7 @@ struct TodoWidgetProvider: TimelineProvider {
         completion(Timeline(entries: [entry], policy: .after(nextRefresh)))
     }
 
-    private func buildEntry() -> TodoWidgetEntry {
+    @MainActor private func buildEntry() -> TodoWidgetEntry {
         let context = SharedDataStore.shared.container.mainContext
         let allItems = (try? context.fetch(FetchDescriptor<TodoItem>())) ?? []
         let now = Date()

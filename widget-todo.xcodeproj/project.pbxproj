@@ -52,11 +52,31 @@
 			);
 			target = 63D4B9FC2FD577B100B0B747 /* widget-todoWidgetExtension */;
 		};
+		63D4BA282FD5909600B0B747 /* Exceptions for "widget-todo" folder in "widget-todoWidgetExtension" target */ = {
+			isa = PBXFileSystemSynchronizedBuildFileExceptionSet;
+			membershipExceptions = (
+				Models/TodoItem.swift,
+				Services/MigrationService.swift,
+				Shared/SharedDataStore.swift,
+			);
+			target = 63D4B9FC2FD577B100B0B747 /* widget-todoWidgetExtension */;
+		};
+		63D4BA2B2FD599CA00B0B747 /* Exceptions for "widget-todo" folder in "widget-todo" target */ = {
+			isa = PBXFileSystemSynchronizedBuildFileExceptionSet;
+			membershipExceptions = (
+				Info.plist,
+			);
+			target = 63D4B9CE2FD5753E00B0B747 /* widget-todo */;
+		};
 /* End PBXFileSystemSynchronizedBuildFileExceptionSet section */
 
 /* Begin PBXFileSystemSynchronizedRootGroup section */
 		63D4B9D12FD5753E00B0B747 /* widget-todo */ = {
 			isa = PBXFileSystemSynchronizedRootGroup;
+			exceptions = (
+				63D4BA2B2FD599CA00B0B747 /* Exceptions for "widget-todo" folder in "widget-todo" target */,
+				63D4BA282FD5909600B0B747 /* Exceptions for "widget-todo" folder in "widget-todoWidgetExtension" target */,
+			);
 			path = "widget-todo";
 			sourceTree = "<group>";
 		};
@@ -302,6 +322,8 @@
 				GCC_WARN_UNINITIALIZED_AUTOS = YES_AGGRESSIVE;
 				GCC_WARN_UNUSED_FUNCTION = YES;
 				GCC_WARN_UNUSED_VARIABLE = YES;
+				GENERATE_INFOPLIST_FILE = NO;
+				"INFOPLIST_FILE[sdk=*]" = "widget-todo/Info.plist";
 				IPHONEOS_DEPLOYMENT_TARGET = 26.5;
 				LOCALIZATION_PREFERS_STRING_CATALOGS = YES;
 				MTL_ENABLE_DEBUG_INFO = INCLUDE_SOURCE;
@@ -360,6 +382,8 @@
 				GCC_WARN_UNINITIALIZED_AUTOS = YES_AGGRESSIVE;
 				GCC_WARN_UNUSED_FUNCTION = YES;
 				GCC_WARN_UNUSED_VARIABLE = YES;
+				GENERATE_INFOPLIST_FILE = NO;
+				"INFOPLIST_FILE[sdk=*]" = "widget-todo/Info.plist";
 				IPHONEOS_DEPLOYMENT_TARGET = 26.5;
 				LOCALIZATION_PREFERS_STRING_CATALOGS = YES;
 				MTL_ENABLE_DEBUG_INFO = NO;

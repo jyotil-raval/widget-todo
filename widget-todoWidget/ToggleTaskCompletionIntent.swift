@@ -15,7 +15,7 @@ struct ToggleTaskCompletionIntent: AppIntent {
     }
 
     func perform() async throws -> some IntentResult {
-        let context = SharedDataStore.shared.container.mainContext
+        let context = await SharedDataStore.shared.container.mainContext
 
         guard let targetUUID = UUID(uuidString: taskID) else {
             return .result()
