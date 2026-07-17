@@ -12,7 +12,7 @@ A native iOS todo app built widget-first. Tasks live in three buckets — Today,
 - **Automatic migration** — Tomorrow tasks promote to Today overnight, driven by `assignedToTomorrowOn`
 - **Someday promotion** — single swipe or bulk Edit mode to move tasks to Today or Tomorrow
 - **60-second strikethrough** — completed tasks animate out rather than disappearing instantly
-- **Inline add** — bottom input bar on Today and Tomorrow, no modal required
+- **Inline add** — bottom input bar on Today, Tomorrow, and Someday, no modal required
 
 ### Widget
 
@@ -42,7 +42,7 @@ A native iOS todo app built widget-first. Tasks live in three buckets — Today,
 widget-todo/
 ├── widget-todo.xcodeproj
 ├── widget-todo/
-│   ├── widget-todoApp.swift          # Entry point, TabView, migration trigger
+│   ├── widget_todoApp.swift          # Entry point, TabView, migration trigger
 │   ├── Models/
 │   │   └── TodoItem.swift            # SwiftData model + TaskCategory enum
 │   ├── Shared/
@@ -137,11 +137,11 @@ Widget extension does **not** write directly to the store except via `ToggleTask
 
 - [x] Xcode project scaffold
 - [x] App Groups configured
-- [ ] SwiftData model + shared store
-- [ ] Four tab views
-- [ ] Migration service
-- [ ] Widget (small, medium, large)
-- [ ] AppIntents interactive completion
+- [x] SwiftData model + shared store
+- [x] Four tab views
+- [x] Migration service
+- [x] Widget (small, medium, large)
+- [x] AppIntents interactive completion
 
 ### Phase 2 — iCloud Sync (future)
 
