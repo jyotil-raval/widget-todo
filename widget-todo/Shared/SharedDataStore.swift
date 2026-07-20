@@ -7,7 +7,7 @@ final class SharedDataStore {
     let container: ModelContainer
 
     private init() {
-        let schema = Schema([TodoItem.self])
+        let schema = Schema(versionedSchema: TodoSchemaV2.self)
 
         guard let appGroupURL = FileManager.default.containerURL(
             forSecurityApplicationGroupIdentifier: "group.com.jyotil.widgettodo"
@@ -34,7 +34,7 @@ final class SharedDataStore {
         let config = ModelConfiguration(schema: schema, url: storeURL)
 
         do {
-            container = try ModelContainer(for: schema, configurations: [config])
+            container = try ModelContainer(for: schema, migrationPlan: TodoMigrationPlan.self, configurations: [config])
         } catch {
             fatalError("Could not create ModelContainer: \(error)")
         }

@@ -44,8 +44,10 @@ struct TodoWidgetProvider: @MainActor TimelineProvider {
     }
 
     @MainActor func getTimeline(in context: Context, completion: @escaping (Timeline<TodoWidgetEntry>) -> Void) {
-        let container = SharedDataStore.shared.container
-        MigrationService.migrate(in: container.mainContext)
+        // A fresh context per refresh avoids reading stale cached objects: the widget
+        // extension process can stay warm across reloads, and its container's mainContext
+        // won't see writes the app process made to the shared SQLite file otherwise.
+        MigrationService.migrate(in: ModelContext(SharedDataStore.shared.container))
         let entry = buildEntry()
         // Refresh every minute so recently-completed strikethrough rows vanish on time.
         let nextRefresh = Calendar.current.date(byAdding: .minute, value: 1, to: Date()) ?? Date()
@@ -53,7 +55,7 @@ struct TodoWidgetProvider: @MainActor TimelineProvider {
     }
 
     @MainActor private func buildEntry() -> TodoWidgetEntry {
-        let context = SharedDataStore.shared.container.mainContext
+        let context = ModelContext(SharedDataStore.shared.container)
         let allItems = (try? context.fetch(FetchDescriptor<TodoItem>())) ?? []
         let now = Date()
 
@@ -96,13 +98,25 @@ struct TodoWidgetProvider: @MainActor TimelineProvider {
 private struct TaskRowView: View {
     let title: String
     var strikethrough: Bool = false
+    var spineColor: Color? = nil
 
     var body: some View {
+        // The bar is an overlay, not an HStack sibling: a Shape has no intrinsic
+        // height, so as a sibling it stretches to fill whatever height the parent
+        // hands it. As an overlay it's proposed the content's own height instead.
         Text(title)
             .font(.system(size: 13))
             .lineLimit(1)
             .strikethrough(strikethrough)
-            .foregroundStyle(strikethrough ? AnyShapeStyle(.secondary) : AnyShapeStyle(.primary))
+            .foregroundStyle(strikethrough ? AnyShapeStyle(Color.ink.opacity(0.5)) : AnyShapeStyle(Color.ink))
+            .padding(.leading, spineColor != nil ? 11 : 0)
+            .overlay(alignment: .leading) {
+                if let spineColor {
+                    RoundedRectangle(cornerRadius: 1.5)
+                        .fill(spineColor)
+                        .frame(width: 3)
+                }
+            }
             .frame(maxWidth: .infinity, alignment: .leading)
     }
 }
@@ -114,19 +128,20 @@ private struct SmallWidgetView: View {
 
     var body: some View {
         VStack(alignment: .leading, spacing: 4) {
-            Text("Today")
-                .font(.caption.bold())
-                .foregroundStyle(.secondary)
+            Text("TODAY")
+                .font(.ledgerHeader(11, weight: .semibold))
+                .tracking(1.2)
+                .foregroundStyle(Color.ink.opacity(0.65))
 
             if entry.todayTasks.isEmpty {
                 Spacer()
                 Text("Nothing today")
                     .font(.caption)
-                    .foregroundStyle(.tertiary)
+                    .foregroundStyle(Color.ink.opacity(0.4))
                 Spacer()
             } else {
                 ForEach(entry.todayTasks.prefix(3)) { task in
-                    TaskRowView(title: task.title)
+                    TaskRowView(title: task.title, spineColor: .ember)
                 }
                 Spacer(minLength: 0)
             }
@@ -137,27 +152,28 @@ private struct SmallWidgetView: View {
     }
 }
 
-// MARK: - Medium widget view (top 5 today, completed hidden, per-row deep link)
+// MARK: - Medium widget view (top 5 today, completed hidden, per-row interactive completion)
 
 private struct MediumWidgetView: View {
     let entry: TodoWidgetEntry
 
     var body: some View {
         VStack(alignment: .leading, spacing: 3) {
-            Text("Today")
-                .font(.caption.bold())
-                .foregroundStyle(.secondary)
+            Text("TODAY")
+                .font(.ledgerHeader(11, weight: .semibold))
+                .tracking(1.2)
+                .foregroundStyle(Color.ink.opacity(0.65))
 
             if entry.todayTasks.isEmpty {
                 Spacer()
                 Text("All clear for today")
                     .font(.caption)
-                    .foregroundStyle(.tertiary)
+                    .foregroundStyle(Color.ink.opacity(0.4))
                 Spacer()
             } else {
                 ForEach(entry.todayTasks.prefix(5)) { task in
-                    Link(destination: URL(string: "widgettodo://today")!) {
-                        TaskRowView(title: task.title)
+                    Button(intent: ToggleTaskCompletionIntent(taskID: task.id.uuidString)) {
+                        TaskRowView(title: task.title, spineColor: .ember)
                             .padding(.vertical, 1)
                     }
                     .buttonStyle(.plain)
@@ -170,7 +186,7 @@ private struct MediumWidgetView: View {
     }
 }
 
-// MARK: - Large widget view (adaptive 7-row layout, interactive completion)
+// MARK: - Large widget view (adaptive row layout, interactive completion)
 
 private struct LargeWidgetView: View {
     let entry: TodoWidgetEntry
@@ -184,7 +200,11 @@ private struct LargeWidgetView: View {
 
     private var sections: [Section] {
         let allToday = entry.todayTasks + entry.recentlyCompletedToday
-        let maxRows = 7
+        // Calibrated to the systemLarge widget's actual content height at this row/header
+        // size (~14 rows fit). Was previously 7, which left most of the widget empty and,
+        // combined with ghost rows counting toward the budget, could crowd out Tomorrow/Someday
+        // entirely even when there was plenty of room left on screen.
+        let maxRows = 14
 
         if allToday.count >= maxRows {
             return [Section(
@@ -235,6 +255,15 @@ private struct LargeWidgetView: View {
         Set(entry.recentlyCompletedToday.map { $0.id })
     }
 
+    private func spineColor(for header: String) -> Color {
+        switch header {
+        case "Today": .ember
+        case "Tomorrow": .dusk
+        case "Someday": .moss
+        default: .brass
+        }
+    }
+
     var body: some View {
         VStack(alignment: .leading, spacing: 6) {
             ForEach(sections, id: \.header) { section in
@@ -250,16 +279,18 @@ private struct LargeWidgetView: View {
     private func sectionView(_ section: Section) -> some View {
         VStack(alignment: .leading, spacing: 2) {
             HStack(spacing: 4) {
-                Text(section.header)
-                    .font(.caption.bold())
-                    .foregroundStyle(.secondary)
+                Text(section.header.uppercased())
+                    .font(.ledgerHeader(11, weight: .semibold))
+                    .tracking(1.2)
+                    .foregroundStyle(Color.ink.opacity(0.65))
 
                 if section.totalCount > 0 {
                     Text("\(section.totalCount)")
-                        .font(.system(size: 10, weight: .semibold))
+                        .font(.ledgerMono(10, weight: .medium))
                         .padding(.horizontal, 5)
                         .padding(.vertical, 2)
-                        .background(.secondary.opacity(0.25))
+                        .background(spineColor(for: section.header).opacity(0.18))
+                        .foregroundStyle(spineColor(for: section.header))
                         .clipShape(Capsule())
                 }
             }
@@ -267,7 +298,7 @@ private struct LargeWidgetView: View {
             if section.tasks.isEmpty {
                 Text("Nothing here")
                     .font(.caption)
-                    .foregroundStyle(.tertiary)
+                    .foregroundStyle(Color.ink.opacity(0.4))
             } else {
                 ForEach(section.tasks) { task in
                     let isRecentlyCompleted = recentlyCompletedIDs.contains(task.id)
@@ -276,12 +307,12 @@ private struct LargeWidgetView: View {
                         Button(
                             intent: ToggleTaskCompletionIntent(taskID: task.id.uuidString)
                         ) {
-                            TaskRowView(title: task.title, strikethrough: isRecentlyCompleted)
+                            TaskRowView(title: task.title, strikethrough: isRecentlyCompleted, spineColor: spineColor(for: section.header))
                                 .padding(.vertical, 2)
                         }
                         .buttonStyle(.plain)
                     } else {
-                        TaskRowView(title: task.title)
+                        TaskRowView(title: task.title, spineColor: spineColor(for: section.header))
                             .padding(.vertical, 2)
                     }
                 }
@@ -318,7 +349,7 @@ struct widget_todoWidget: Widget {
     var body: some WidgetConfiguration {
         StaticConfiguration(kind: kind, provider: TodoWidgetProvider()) { entry in
             widget_todoWidgetEntryView(entry: entry)
-                .containerBackground(.fill.tertiary, for: .widget)
+                .containerBackground(Color.ledger, for: .widget)
         }
         .configurationDisplayName("To-Do")
         .description("See your tasks at a glance.")

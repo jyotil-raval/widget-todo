@@ -58,6 +58,7 @@
 				Models/TodoItem.swift,
 				Services/MigrationService.swift,
 				Shared/SharedDataStore.swift,
+				Shared/DesignSystem.swift,
 			);
 			target = 63D4B9FC2FD577B100B0B747 /* widget-todoWidgetExtension */;
 		};

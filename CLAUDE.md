@@ -65,8 +65,8 @@ When adding a new place that changes `category`, update `assignedToTomorrowOn` t
 `widget_todoWidget.swift` defines a single `TodoWidgetProvider` feeding `TodoWidgetEntry`, then dispatches by `@Environment(\.widgetFamily)` in `widget_todoWidgetEntryView`:
 
 - **Small**: top 3 Today tasks, whole widget is a `widgetURL` deep link (`widgettodo://today`), completed tasks hidden immediately.
-- **Medium**: top 5 Today tasks, per-row `Link` deep link, completed tasks hidden immediately.
-- **Large**: adaptive 7-row layout that fills from Today → Tomorrow → Someday (see `LargeWidgetView.sections`), Today rows are interactive `Button(intent: ToggleTaskCompletionIntent(...))`, and completed-within-60s Today tasks render as strikethrough "ghost" rows instead of disappearing (`recentlyCompletedToday` / `recentlyCompletedIDs`).
+- **Medium**: top 5 Today tasks, per-row interactive `Button(intent: ToggleTaskCompletionIntent(...))` (same completion mechanism as Large), completed tasks hidden immediately.
+- **Large**: adaptive row layout (budget calibrated to ~14 rows, see `LargeWidgetView.sections`'s `maxRows`) that fills from Today → Tomorrow → Someday, Today rows are interactive `Button(intent: ToggleTaskCompletionIntent(...))`, and completed-within-60s Today tasks render as strikethrough "ghost" rows instead of disappearing (`recentlyCompletedToday` / `recentlyCompletedIDs`) — ghost rows count toward Today's share of the row budget.
 
 The timeline refreshes every minute (`policy: .after(nextRefresh)`) specifically so those 60-second ghost rows expire on schedule.
 

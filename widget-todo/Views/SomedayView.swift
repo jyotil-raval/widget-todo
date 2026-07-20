@@ -1,5 +1,6 @@
 import SwiftUI
 import SwiftData
+import WidgetKit
 
 struct SomedayView: View {
     @Environment(\.modelContext) private var modelContext
@@ -25,8 +26,13 @@ struct SomedayView: View {
                     )
                 } else {
                     List(selection: $selection) {
-                        ForEach(somedayItems) { item in
-                            Text(item.title)
+                        Section {
+                            ForEach(somedayItems) { item in
+                                SpineRow(color: item.category.spineColor) {
+                                    Text(item.title)
+                                        .foregroundStyle(Color.ink)
+                                }
+                                .listRowBackground(Color.ledger)
                                 .tag(item.id)
                                 .swipeActions(edge: .leading, allowsFullSwipe: false) {
                                     Button {
@@ -34,18 +40,26 @@ struct SomedayView: View {
                                     } label: {
                                         Label("Move", systemImage: "arrow.up.circle")
                                     }
-                                    .tint(.blue)
+                                    .tint(Color.brass)
                                 }
                                 .swipeActions(edge: .trailing, allowsFullSwipe: true) {
                                     Button(role: .destructive) {
                                         modelContext.delete(item)
+                                        try? modelContext.save()
+                                        WidgetCenter.shared.reloadAllTimelines()
                                     } label: {
                                         Label("Delete", systemImage: "trash")
                                     }
                                 }
+                            }
+                        } header: {
+                            LedgerEyebrow(title: "Someday", count: somedayItems.count, tint: .moss)
+                                .textCase(nil)
                         }
                     }
                     .environment(\.editMode, $editMode)
+                    .scrollContentBackground(.hidden)
+                    .background(Color.ledger)
                 }
             }
             .navigationTitle("Someday")
@@ -81,10 +95,10 @@ struct SomedayView: View {
                 titleVisibility: .visible
             ) {
                 Button("Move to Today") {
-                    if let item = promotingItem { promote(item, to: .today) }
+                    if let item = promotingItem { withAnimation(.easeOut(duration: 0.25)) { promote(item, to: .today) } }
                 }
                 Button("Move to Tomorrow") {
-                    if let item = promotingItem { promote(item, to: .tomorrow) }
+                    if let item = promotingItem { withAnimation(.easeOut(duration: 0.25)) { promote(item, to: .tomorrow) } }
                 }
                 Button("Cancel", role: .cancel) {}
             }
@@ -98,7 +112,7 @@ struct SomedayView: View {
                 .onSubmit { addTask() }
             Button(action: addTask) {
                 Image(systemName: "return")
-                    .foregroundStyle(.blue)
+                    .foregroundStyle(Color.brass)
             }
             .disabled(newTaskTitle.trimmingCharacters(in: .whitespaces).isEmpty)
         }
@@ -111,9 +125,11 @@ struct SomedayView: View {
         HStack {
             Button("Move to Today") { promoteSelected(to: .today) }
                 .buttonStyle(.borderedProminent)
+                .tint(Color.ember)
             Spacer()
             Button("Move to Tomorrow") { promoteSelected(to: .tomorrow) }
                 .buttonStyle(.borderedProminent)
+                .tint(Color.dusk)
         }
         .padding(.horizontal)
         .padding(.vertical, 10)
@@ -123,8 +139,12 @@ struct SomedayView: View {
     private func addTask() {
         let title = newTaskTitle.trimmingCharacters(in: .whitespaces)
         guard !title.isEmpty else { return }
-        modelContext.insert(TodoItem(title: title, category: .someday))
+        withAnimation(.easeOut(duration: 0.25)) {
+            modelContext.insert(TodoItem(title: title, category: .someday))
+        }
         newTaskTitle = ""
+        try? modelContext.save()
+        WidgetCenter.shared.reloadAllTimelines()
     }
 
     private func promote(_ item: TodoItem, to category: TaskCategory) {
@@ -133,6 +153,8 @@ struct SomedayView: View {
         item.assignedToTomorrowOn = (category == .tomorrow)
             ? Calendar.current.startOfDay(for: Date())
             : nil
+        try? modelContext.save()
+        WidgetCenter.shared.reloadAllTimelines()
     }
 
     private func promoteSelected(to category: TaskCategory) {
@@ -143,5 +165,7 @@ struct SomedayView: View {
         }
         selection.removeAll()
         withAnimation { editMode = .inactive }
+        try? modelContext.save()
+        WidgetCenter.shared.reloadAllTimelines()
     }
 }

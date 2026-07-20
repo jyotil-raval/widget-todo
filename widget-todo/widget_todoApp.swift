@@ -21,9 +21,11 @@ struct widget_todoApp: App {
 struct MainTabView: View {
     @Query private var allItems: [TodoItem]
     @State private var selectedTab = 0
+    @AppStorage("completedTabLastViewedAt") private var lastViewedCompletedAt: Double = 0
 
-    private var completedCount: Int {
-        allItems.filter { $0.isCompleted }.count
+    private var unseenCompletedCount: Int {
+        let cutoff = Date(timeIntervalSince1970: lastViewedCompletedAt)
+        return allItems.filter { $0.isCompleted && ($0.completedAt ?? .distantPast) > cutoff }.count
     }
 
     var body: some View {
@@ -41,10 +43,11 @@ struct MainTabView: View {
                 .tabItem { Label("Someday", systemImage: "tray.full") }
 
             CompletedView()
-                .badge(completedCount)
+                .badge(unseenCompletedCount)
                 .tag(3)
                 .tabItem { Label("Completed", systemImage: "checkmark.circle") }
         }
+        .tint(Color.brass)
         .onOpenURL { url in
             switch url.host {
             case "today":     selectedTab = 0
@@ -52,6 +55,11 @@ struct MainTabView: View {
             case "someday":   selectedTab = 2
             case "completed": selectedTab = 3
             default: break
+            }
+        }
+        .onChange(of: selectedTab) { _, newTab in
+            if newTab == 3 {
+                lastViewedCompletedAt = Date().timeIntervalSince1970
             }
         }
     }

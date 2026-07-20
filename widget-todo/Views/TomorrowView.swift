@@ -1,5 +1,6 @@
 import SwiftUI
 import SwiftData
+import WidgetKit
 
 struct TomorrowView: View {
     @Environment(\.modelContext) private var modelContext
@@ -28,30 +29,46 @@ struct TomorrowView: View {
                     )
                 } else {
                     List {
-                        ForEach(tomorrowItems) { item in
-                            Text(item.title)
+                        Section {
+                            ForEach(tomorrowItems) { item in
+                                SpineRow(color: item.category.spineColor) {
+                                    Text(item.title)
+                                        .foregroundStyle(Color.ink)
+                                }
+                                .listRowBackground(Color.ledger)
                                 .swipeActions(edge: .trailing, allowsFullSwipe: true) {
                                     Button(role: .destructive) {
                                         modelContext.delete(item)
+                                        try? modelContext.save()
+                                        WidgetCenter.shared.reloadAllTimelines()
                                     } label: {
                                         Label("Delete", systemImage: "trash")
                                     }
                                 }
                                 .swipeActions(edge: .leading, allowsFullSwipe: true) {
                                     Button {
-                                        completeItem(item)
+                                        withAnimation(.easeOut(duration: 0.25)) { completeItem(item) }
                                     } label: {
                                         Label("Done", systemImage: "checkmark")
                                     }
-                                    .tint(.green)
+                                    .tint(Color.brass)
                                 }
-                        }
-                        ForEach(visibleGhosts) { ghost in
-                            Text(ghost.title)
-                                .strikethrough()
-                                .foregroundStyle(.secondary)
+                            }
+                            ForEach(visibleGhosts) { ghost in
+                                SpineRow(color: .brass) {
+                                    Text(ghost.title)
+                                        .strikethrough()
+                                        .foregroundStyle(Color.ink.opacity(0.5))
+                                }
+                                .listRowBackground(Color.ledger)
+                            }
+                        } header: {
+                            LedgerEyebrow(title: "Tomorrow", count: tomorrowItems.count, tint: .dusk)
+                                .textCase(nil)
                         }
                     }
+                    .scrollContentBackground(.hidden)
+                    .background(Color.ledger)
                 }
             }
             .navigationTitle("Tomorrow")
@@ -75,7 +92,7 @@ struct TomorrowView: View {
                 .onSubmit { addTask() }
             Button(action: addTask) {
                 Image(systemName: "return")
-                    .foregroundStyle(.blue)
+                    .foregroundStyle(Color.brass)
             }
             .disabled(newTaskTitle.trimmingCharacters(in: .whitespaces).isEmpty)
         }
@@ -87,17 +104,20 @@ struct TomorrowView: View {
     private func addTask() {
         let title = newTaskTitle.trimmingCharacters(in: .whitespaces)
         guard !title.isEmpty else { return }
-        // TodoItem.init sets assignedToTomorrowOn = startOfDay(today) for .tomorrow
-        modelContext.insert(TodoItem(title: title, category: .tomorrow))
+        withAnimation(.easeOut(duration: 0.25)) {
+            // TodoItem.init sets assignedToTomorrowOn = startOfDay(today) for .tomorrow
+            modelContext.insert(TodoItem(title: title, category: .tomorrow))
+        }
         newTaskTitle = ""
+        try? modelContext.save()
+        WidgetCenter.shared.reloadAllTimelines()
     }
 
     private func completeItem(_ item: TodoItem) {
         recentlyCompleted.append(GhostRow(id: item.id, title: item.title, completedAt: Date()))
-        item.isCompleted = true
-        item.completedAt = Date()
-        item.category = .completed
-        item.assignedToTomorrowOn = nil  // invariant: leaving .tomorrow clears this
+        item.complete()
+        try? modelContext.save()
+        WidgetCenter.shared.reloadAllTimelines()
     }
 }
 

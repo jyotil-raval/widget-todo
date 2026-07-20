@@ -15,7 +15,9 @@ struct ToggleTaskCompletionIntent: AppIntent {
     }
 
     func perform() async throws -> some IntentResult {
-        let context = await SharedDataStore.shared.container.mainContext
+        // A fresh context avoids reading stale cached objects left over from a previous
+        // timeline refresh in this same (possibly still-warm) widget extension process.
+        let context = await ModelContext(SharedDataStore.shared.container)
 
         guard let targetUUID = UUID(uuidString: taskID) else {
             return .result()
@@ -26,10 +28,7 @@ struct ToggleTaskCompletionIntent: AppIntent {
             return .result()
         }
 
-        item.isCompleted = true
-        item.completedAt = Date()
-        item.category = .completed
-        item.assignedToTomorrowOn = nil  // invariant: leaving any category clears this
+        item.complete()
 
         try? context.save()
         WidgetCenter.shared.reloadAllTimelines()
