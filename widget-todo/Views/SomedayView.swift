@@ -20,19 +20,11 @@ struct SomedayView: View {
         NavigationStack {
             Group {
                 if somedayItems.isEmpty {
-                    ContentUnavailableView(
-                        "Someday pile is clear.",
-                        systemImage: "tray.full"
-                    )
+                    EmptyTasksView(title: "Nothing here", systemImage: "tray", hint: "Tasks you save for later land here")
                 } else {
                     List(selection: $selection) {
-                        Section {
-                            ForEach(somedayItems) { item in
-                                SpineRow(color: item.category.spineColor) {
-                                    Text(item.title)
-                                        .foregroundStyle(Color.ink)
-                                }
-                                .listRowBackground(Color.ledger)
+                        ForEach(somedayItems) { item in
+                            TaskRowLabel(title: item.title)
                                 .tag(item.id)
                                 .swipeActions(edge: .leading, allowsFullSwipe: false) {
                                     Button {
@@ -40,7 +32,7 @@ struct SomedayView: View {
                                     } label: {
                                         Label("Move", systemImage: "arrow.up.circle")
                                     }
-                                    .tint(Color.brass)
+                                    .tint(Color.accent)
                                 }
                                 .swipeActions(edge: .trailing, allowsFullSwipe: true) {
                                     Button(role: .destructive) {
@@ -51,53 +43,55 @@ struct SomedayView: View {
                                         Label("Delete", systemImage: "trash")
                                     }
                                 }
-                            }
-                        } header: {
-                            LedgerEyebrow(title: "Someday", count: somedayItems.count, tint: .moss)
-                                .textCase(nil)
                         }
                     }
                     .environment(\.editMode, $editMode)
-                    .scrollContentBackground(.hidden)
-                    .background(Color.ledger)
+                    .taskListStyle()
                 }
             }
             .navigationTitle("Someday")
+            .navigationBarTitleDisplayMode(.large)
             .toolbar {
-                ToolbarItem(placement: .navigationBarTrailing) {
-                    Button(editMode.isEditing ? "Done" : "Edit") {
-                        withAnimation {
-                            if editMode.isEditing {
-                                editMode = .inactive
-                                selection.removeAll()
-                            } else {
-                                editMode = .active
+                if !somedayItems.isEmpty {
+                    ToolbarItem(placement: .topBarTrailing) {
+                        if editMode.isEditing {
+                            Button("Done") {
+                                withAnimation {
+                                    editMode = .inactive
+                                    selection.removeAll()
+                                }
+                            }
+                        } else {
+                            HStack(spacing: 16) {
+                                TaskCountBadge(count: somedayItems.count)
+                                Button("Select") {
+                                    withAnimation { editMode = .active }
+                                }
+                                .font(.subheadline)
                             }
                         }
                     }
                 }
             }
             .safeAreaInset(edge: .bottom) {
-                if editMode.isEditing {
-                    if !selection.isEmpty {
-                        multiSelectToolbar
-                    }
-                } else {
-                    inputBar
+                if editMode.isEditing && !selection.isEmpty {
+                    multiSelectToolbar
+                } else if !editMode.isEditing {
+                    TaskInputBar(text: $newTaskTitle, onSubmit: addTask)
                 }
             }
             .confirmationDialog(
-                "Move Task",
+                "Move task",
                 isPresented: Binding(
                     get: { promotingItem != nil },
                     set: { if !$0 { promotingItem = nil } }
                 ),
                 titleVisibility: .visible
             ) {
-                Button("Move to Today") {
+                Button("Today") {
                     if let item = promotingItem { withAnimation(.easeOut(duration: 0.25)) { promote(item, to: .today) } }
                 }
-                Button("Move to Tomorrow") {
+                Button("Tomorrow") {
                     if let item = promotingItem { withAnimation(.easeOut(duration: 0.25)) { promote(item, to: .tomorrow) } }
                 }
                 Button("Cancel", role: .cancel) {}
@@ -105,35 +99,25 @@ struct SomedayView: View {
         }
     }
 
-    private var inputBar: some View {
-        HStack(spacing: 8) {
-            TextField("Add task…", text: $newTaskTitle)
-                .textFieldStyle(.roundedBorder)
-                .onSubmit { addTask() }
-            Button(action: addTask) {
-                Image(systemName: "return")
-                    .foregroundStyle(Color.brass)
-            }
-            .disabled(newTaskTitle.trimmingCharacters(in: .whitespaces).isEmpty)
-        }
-        .padding(.horizontal)
-        .padding(.vertical, 10)
-        .background(.regularMaterial)
-    }
-
     private var multiSelectToolbar: some View {
-        HStack {
-            Button("Move to Today") { promoteSelected(to: .today) }
-                .buttonStyle(.borderedProminent)
-                .tint(Color.ember)
+        HStack(spacing: 12) {
+            Button("Today") { promoteSelected(to: .today) }
+                .buttonStyle(.bordered)
+            Button("Tomorrow") { promoteSelected(to: .tomorrow) }
+                .buttonStyle(.bordered)
             Spacer()
-            Button("Move to Tomorrow") { promoteSelected(to: .tomorrow) }
-                .buttonStyle(.borderedProminent)
-                .tint(Color.dusk)
+            Text("\(selection.count) selected")
+                .font(.caption)
+                .foregroundStyle(.secondary)
         }
-        .padding(.horizontal)
-        .padding(.vertical, 10)
-        .background(.regularMaterial)
+        .padding(.horizontal, 20)
+        .padding(.vertical, 14)
+        .background(Color.surface)
+        .overlay(alignment: .top) {
+            Rectangle()
+                .fill(Color.primary.opacity(0.08))
+                .frame(height: 0.5)
+        }
     }
 
     private func addTask() {
@@ -149,7 +133,6 @@ struct SomedayView: View {
 
     private func promote(_ item: TodoItem, to category: TaskCategory) {
         item.category = category
-        // invariant: only .tomorrow carries assignedToTomorrowOn
         item.assignedToTomorrowOn = (category == .tomorrow)
             ? Calendar.current.startOfDay(for: Date())
             : nil

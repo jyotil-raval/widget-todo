@@ -32,22 +32,22 @@ struct MainTabView: View {
         TabView(selection: $selectedTab) {
             TodayView()
                 .tag(0)
-                .tabItem { Label("Today", systemImage: "checklist") }
+                .tabItem { Label("Today", systemImage: "sun.max") }
 
             TomorrowView()
                 .tag(1)
-                .tabItem { Label("Tomorrow", systemImage: "calendar.badge.clock") }
+                .tabItem { Label("Tomorrow", systemImage: "moon") }
 
             SomedayView()
                 .tag(2)
-                .tabItem { Label("Someday", systemImage: "tray.full") }
+                .tabItem { Label("Someday", systemImage: "tray") }
 
             CompletedView()
                 .badge(unseenCompletedCount)
                 .tag(3)
-                .tabItem { Label("Completed", systemImage: "checkmark.circle") }
+                .tabItem { Label("Done", systemImage: "checkmark") }
         }
-        .tint(Color.brass)
+        .tint(Color.accent)
         .onOpenURL { url in
             switch url.host {
             case "today":     selectedTab = 0

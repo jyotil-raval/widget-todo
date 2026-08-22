@@ -23,19 +23,11 @@ struct TodayView: View {
         NavigationStack {
             Group {
                 if todayItems.isEmpty && visibleGhosts.isEmpty {
-                    ContentUnavailableView(
-                        "Nothing for today. Add something.",
-                        systemImage: "checklist"
-                    )
+                    EmptyTasksView(title: "No tasks", systemImage: "checklist")
                 } else {
                     List {
-                        Section {
-                            ForEach(todayItems) { item in
-                                SpineRow(color: item.category.spineColor) {
-                                    Text(item.title)
-                                        .foregroundStyle(Color.ink)
-                                }
-                                .listRowBackground(Color.ledger)
+                        ForEach(todayItems) { item in
+                            TaskRowLabel(title: item.title)
                                 .swipeActions(edge: .trailing, allowsFullSwipe: true) {
                                     Button(role: .destructive) {
                                         modelContext.delete(item)
@@ -51,29 +43,27 @@ struct TodayView: View {
                                     } label: {
                                         Label("Done", systemImage: "checkmark")
                                     }
-                                    .tint(Color.brass)
+                                    .tint(Color.accent)
                                 }
-                            }
-                            ForEach(visibleGhosts) { ghost in
-                                SpineRow(color: .brass) {
-                                    Text(ghost.title)
-                                        .strikethrough()
-                                        .foregroundStyle(Color.ink.opacity(0.5))
-                                }
-                                .listRowBackground(Color.ledger)
-                            }
-                        } header: {
-                            LedgerEyebrow(title: "Today", count: todayItems.count, tint: .ember)
-                                .textCase(nil)
+                        }
+                        ForEach(visibleGhosts) { ghost in
+                            TaskRowLabel(title: ghost.title, isCompleted: true)
                         }
                     }
-                    .scrollContentBackground(.hidden)
-                    .background(Color.ledger)
+                    .taskListStyle()
                 }
             }
             .navigationTitle("Today")
+            .navigationBarTitleDisplayMode(.large)
+            .toolbar {
+                if !todayItems.isEmpty {
+                    ToolbarItem(placement: .topBarTrailing) {
+                        TaskCountBadge(count: todayItems.count)
+                    }
+                }
+            }
             .safeAreaInset(edge: .bottom) {
-                inputBar
+                TaskInputBar(text: $newTaskTitle, onSubmit: addTask)
             }
         }
         .task {
@@ -83,22 +73,6 @@ struct TodayView: View {
                 recentlyCompleted.removeAll { $0.completedAt <= cutoff }
             }
         }
-    }
-
-    private var inputBar: some View {
-        HStack(spacing: 8) {
-            TextField("Add task…", text: $newTaskTitle)
-                .textFieldStyle(.roundedBorder)
-                .onSubmit { addTask() }
-            Button(action: addTask) {
-                Image(systemName: "return")
-                    .foregroundStyle(Color.brass)
-            }
-            .disabled(newTaskTitle.trimmingCharacters(in: .whitespaces).isEmpty)
-        }
-        .padding(.horizontal)
-        .padding(.vertical, 10)
-        .background(.regularMaterial)
     }
 
     private func addTask() {
@@ -118,10 +92,4 @@ struct TodayView: View {
         try? modelContext.save()
         WidgetCenter.shared.reloadAllTimelines()
     }
-}
-
-private struct GhostRow: Identifiable {
-    let id: UUID
-    let title: String
-    let completedAt: Date
 }

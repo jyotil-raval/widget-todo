@@ -23,19 +23,11 @@ struct TomorrowView: View {
         NavigationStack {
             Group {
                 if tomorrowItems.isEmpty && visibleGhosts.isEmpty {
-                    ContentUnavailableView(
-                        "Nothing for tomorrow yet.",
-                        systemImage: "calendar.badge.clock"
-                    )
+                    EmptyTasksView(title: "No tasks", systemImage: "calendar")
                 } else {
                     List {
-                        Section {
-                            ForEach(tomorrowItems) { item in
-                                SpineRow(color: item.category.spineColor) {
-                                    Text(item.title)
-                                        .foregroundStyle(Color.ink)
-                                }
-                                .listRowBackground(Color.ledger)
+                        ForEach(tomorrowItems) { item in
+                            TaskRowLabel(title: item.title)
                                 .swipeActions(edge: .trailing, allowsFullSwipe: true) {
                                     Button(role: .destructive) {
                                         modelContext.delete(item)
@@ -51,29 +43,27 @@ struct TomorrowView: View {
                                     } label: {
                                         Label("Done", systemImage: "checkmark")
                                     }
-                                    .tint(Color.brass)
+                                    .tint(Color.accent)
                                 }
-                            }
-                            ForEach(visibleGhosts) { ghost in
-                                SpineRow(color: .brass) {
-                                    Text(ghost.title)
-                                        .strikethrough()
-                                        .foregroundStyle(Color.ink.opacity(0.5))
-                                }
-                                .listRowBackground(Color.ledger)
-                            }
-                        } header: {
-                            LedgerEyebrow(title: "Tomorrow", count: tomorrowItems.count, tint: .dusk)
-                                .textCase(nil)
+                        }
+                        ForEach(visibleGhosts) { ghost in
+                            TaskRowLabel(title: ghost.title, isCompleted: true)
                         }
                     }
-                    .scrollContentBackground(.hidden)
-                    .background(Color.ledger)
+                    .taskListStyle()
                 }
             }
             .navigationTitle("Tomorrow")
+            .navigationBarTitleDisplayMode(.large)
+            .toolbar {
+                if !tomorrowItems.isEmpty {
+                    ToolbarItem(placement: .topBarTrailing) {
+                        TaskCountBadge(count: tomorrowItems.count)
+                    }
+                }
+            }
             .safeAreaInset(edge: .bottom) {
-                inputBar
+                TaskInputBar(text: $newTaskTitle, onSubmit: addTask)
             }
         }
         .task {
@@ -85,27 +75,10 @@ struct TomorrowView: View {
         }
     }
 
-    private var inputBar: some View {
-        HStack(spacing: 8) {
-            TextField("Add task…", text: $newTaskTitle)
-                .textFieldStyle(.roundedBorder)
-                .onSubmit { addTask() }
-            Button(action: addTask) {
-                Image(systemName: "return")
-                    .foregroundStyle(Color.brass)
-            }
-            .disabled(newTaskTitle.trimmingCharacters(in: .whitespaces).isEmpty)
-        }
-        .padding(.horizontal)
-        .padding(.vertical, 10)
-        .background(.regularMaterial)
-    }
-
     private func addTask() {
         let title = newTaskTitle.trimmingCharacters(in: .whitespaces)
         guard !title.isEmpty else { return }
         withAnimation(.easeOut(duration: 0.25)) {
-            // TodoItem.init sets assignedToTomorrowOn = startOfDay(today) for .tomorrow
             modelContext.insert(TodoItem(title: title, category: .tomorrow))
         }
         newTaskTitle = ""
@@ -119,10 +92,4 @@ struct TomorrowView: View {
         try? modelContext.save()
         WidgetCenter.shared.reloadAllTimelines()
     }
-}
-
-private struct GhostRow: Identifiable {
-    let id: UUID
-    let title: String
-    let completedAt: Date
 }
