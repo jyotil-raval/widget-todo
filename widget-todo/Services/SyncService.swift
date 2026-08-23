@@ -107,6 +107,8 @@ struct SyncService {
         do {
             // Push first so brand-new local items exist remotely before the merge below.
             print("SyncService: pushing \(localItems.count) items")
+            let session = try await SupabaseManager.shared.client.auth.session
+            print("SyncService: session token=\(session.accessToken.prefix(20))...")
             try await push(items: localItems)
             let remoteItems = try await pull()
 
