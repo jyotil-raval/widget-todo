@@ -75,6 +75,8 @@ struct SyncService {
     /// Called opportunistically on app foreground — swallows errors (e.g. offline, signed out)
     /// the same way `MigrationService.migrate` does, since sync failures shouldn't block the UI.
     static func sync(context: ModelContext) async {
+        defer { print("SyncService: sync complete") }
+
         do {
             // The local SwiftData store is a single shared file with no per-user scoping.
             // If the signed-in identity changed since the last sync (different account, or a
@@ -82,6 +84,7 @@ struct SyncService {
             // current user — purge them before pushing anything, or they'd leak into the new
             // account's remote data (and stay visible locally/in the widget either way).
             let userId = try await SupabaseManager.shared.client.auth.session.user.id
+            print("SyncService: sync started, user=\(userId)")
             if UserDefaults.standard.string(forKey: lastSyncedUserIDKey) != userId.uuidString {
                 purgeLocalStore(context: context)
                 UserDefaults.standard.set(userId.uuidString, forKey: lastSyncedUserIDKey)
@@ -94,6 +97,7 @@ struct SyncService {
 
         do {
             // Push first so brand-new local items exist remotely before the merge below.
+            print("SyncService: pushing \(localItems.count) items")
             try await push(items: localItems)
             let remoteItems = try await pull()
 
@@ -117,6 +121,7 @@ struct SyncService {
             try context.save()
             WidgetCenter.shared.reloadAllTimelines()
         } catch {
+            print("SyncService: push error: \(error)")
             return
         }
     }

@@ -23,6 +23,9 @@ final class AuthService: ObservableObject {
             for await (_, session) in SupabaseManager.shared.client.auth.authStateChanges {
                 self?.isAuthenticated = session != nil
                 self?.currentUser = session?.user
+                if let self {
+                    print("AuthService: isAuthenticated=\(self.isAuthenticated), user=\(String(describing: self.currentUser?.id))")
+                }
             }
         }
     }
@@ -42,6 +45,7 @@ final class AuthService: ObservableObject {
             isAuthenticated = false
             currentUser = nil
         }
+        print("AuthService: isAuthenticated=\(isAuthenticated), user=\(String(describing: currentUser?.id))")
     }
 
     func sendMagicLink(email: String) async {
