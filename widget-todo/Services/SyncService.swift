@@ -95,6 +95,15 @@ struct SyncService {
 
         guard let localItems = try? context.fetch(FetchDescriptor<TodoItem>()) else { return }
 
+        // Verify the client actually has an active session immediately before pushing —
+        // PostgREST requests without one fall back to the anon role and get rejected by
+        // row-level security instead of failing loudly, so check explicitly rather than
+        // let that surface as a confusing "permission denied".
+        guard (try? await SupabaseManager.shared.client.auth.session) != nil else {
+            print("SyncService: no active session, skipping sync")
+            return
+        }
+
         do {
             // Push first so brand-new local items exist remotely before the merge below.
             print("SyncService: pushing \(localItems.count) items")
