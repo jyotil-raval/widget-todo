@@ -42,6 +42,7 @@ struct SomedayView: View {
                                     } label: {
                                         Label("Delete", systemImage: "trash")
                                     }
+                                    .tint(.red)
                                 }
                         }
                     }
@@ -54,21 +55,21 @@ struct SomedayView: View {
             .toolbar {
                 if !somedayItems.isEmpty {
                     ToolbarItem(placement: .topBarTrailing) {
-                        if editMode.isEditing {
-                            Button("Done") {
-                                withAnimation {
-                                    editMode = .inactive
-                                    selection.removeAll()
-                                }
-                            }
-                        } else {
-                            HStack(spacing: 16) {
+                        HStack(spacing: 16) {
+                            if !editMode.isEditing {
                                 TaskCountBadge(count: somedayItems.count)
-                                Button("Select") {
-                                    withAnimation { editMode = .active }
-                                }
-                                .font(.subheadline)
                             }
+                            Button(selection.isEmpty ? "Select" : "Select (\(selection.count))") {
+                                withAnimation {
+                                    if editMode.isEditing {
+                                        editMode = .inactive
+                                        selection.removeAll()
+                                    } else {
+                                        editMode = .active
+                                    }
+                                }
+                            }
+                            .font(.subheadline)
                         }
                     }
                 }

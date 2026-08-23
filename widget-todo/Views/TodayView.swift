@@ -7,6 +7,7 @@ struct TodayView: View {
     @Query private var allItems: [TodoItem]
     @State private var newTaskTitle = ""
     @State private var recentlyCompleted: [GhostRow] = []
+    @State private var actionItem: TodoItem?
 
     private var todayItems: [TodoItem] {
         allItems
@@ -36,12 +37,13 @@ struct TodayView: View {
                                     } label: {
                                         Label("Delete", systemImage: "trash")
                                     }
+                                    .tint(.red)
                                 }
                                 .swipeActions(edge: .leading, allowsFullSwipe: true) {
                                     Button {
-                                        withAnimation(.easeOut(duration: 0.25)) { completeItem(item) }
+                                        actionItem = item
                                     } label: {
-                                        Label("Done", systemImage: "checkmark")
+                                        Label("Options", systemImage: "ellipsis.circle")
                                     }
                                     .tint(Color.accent)
                                 }
@@ -64,6 +66,22 @@ struct TodayView: View {
             }
             .safeAreaInset(edge: .bottom) {
                 TaskInputBar(text: $newTaskTitle, onSubmit: addTask)
+            }
+            .confirmationDialog(
+                "Move task",
+                isPresented: Binding(
+                    get: { actionItem != nil },
+                    set: { if !$0 { actionItem = nil } }
+                ),
+                titleVisibility: .visible
+            ) {
+                Button("Move to Tomorrow") {
+                    if let item = actionItem { withAnimation(.easeOut(duration: 0.25)) { moveToTomorrow(item) } }
+                }
+                Button("Mark Complete") {
+                    if let item = actionItem { withAnimation(.easeOut(duration: 0.25)) { completeItem(item) } }
+                }
+                Button("Cancel", role: .cancel) {}
             }
         }
         .task {
@@ -89,6 +107,13 @@ struct TodayView: View {
     private func completeItem(_ item: TodoItem) {
         recentlyCompleted.append(GhostRow(id: item.id, title: item.title, completedAt: Date()))
         item.complete()
+        try? modelContext.save()
+        WidgetCenter.shared.reloadAllTimelines()
+    }
+
+    private func moveToTomorrow(_ item: TodoItem) {
+        item.category = .tomorrow
+        item.assignedToTomorrowOn = Calendar.current.startOfDay(for: Date())
         try? modelContext.save()
         WidgetCenter.shared.reloadAllTimelines()
     }
