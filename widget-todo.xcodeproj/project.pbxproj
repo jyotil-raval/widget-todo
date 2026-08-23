@@ -10,6 +10,7 @@
 		63D4B9FE2FD577B100B0B747 /* WidgetKit.framework in Frameworks */ = {isa = PBXBuildFile; fileRef = 63D4B9E52FD576CF00B0B747 /* WidgetKit.framework */; };
 		63D4B9FF2FD577B100B0B747 /* SwiftUI.framework in Frameworks */ = {isa = PBXBuildFile; fileRef = 63D4B9E72FD576CF00B0B747 /* SwiftUI.framework */; };
 		63D4BA0A2FD577B200B0B747 /* widget-todoWidgetExtension.appex in Embed Foundation Extensions */ = {isa = PBXBuildFile; fileRef = 63D4B9FD2FD577B100B0B747 /* widget-todoWidgetExtension.appex */; settings = {ATTRIBUTES = (RemoveHeadersOnCopy, ); }; };
+		F9DD38A18AA5C21C85D824AB /* Supabase in Frameworks */ = {isa = PBXBuildFile; productRef = 4733C65F921E28B7012F0EA9 /* Supabase */; };
 /* End PBXBuildFile section */
 
 /* Begin PBXContainerItemProxy section */
@@ -57,8 +58,8 @@
 			membershipExceptions = (
 				Models/TodoItem.swift,
 				Services/MigrationService.swift,
-				Shared/SharedDataStore.swift,
 				Shared/DesignSystem.swift,
+				Shared/SharedDataStore.swift,
 			);
 			target = 63D4B9FC2FD577B100B0B747 /* widget-todoWidgetExtension */;
 		};
@@ -96,6 +97,7 @@
 			isa = PBXFrameworksBuildPhase;
 			buildActionMask = 2147483647;
 			files = (
+				F9DD38A18AA5C21C85D824AB /* Supabase in Frameworks */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};
@@ -162,6 +164,7 @@
 			);
 			name = "widget-todo";
 			packageProductDependencies = (
+				4733C65F921E28B7012F0EA9 /* Supabase */,
 			);
 			productName = "widget-todo";
 			productReference = 63D4B9CF2FD5753E00B0B747 /* widget-todo.app */;
@@ -183,8 +186,6 @@
 				63D4BA002FD577B100B0B747 /* widget-todoWidget */,
 			);
 			name = "widget-todoWidgetExtension";
-			packageProductDependencies = (
-			);
 			productName = "widget-todoWidgetExtension";
 			productReference = 63D4B9FD2FD577B100B0B747 /* widget-todoWidgetExtension.appex */;
 			productType = "com.apple.product-type.app-extension";
@@ -197,7 +198,7 @@
 			attributes = {
 				BuildIndependentTargetsInParallel = 1;
 				LastSwiftUpdateCheck = 2650;
-				LastUpgradeCheck = 2650;
+				LastUpgradeCheck = 2660;
 				TargetAttributes = {
 					63D4B9CE2FD5753E00B0B747 = {
 						CreatedOnToolsVersion = 26.5;
@@ -216,6 +217,9 @@
 			);
 			mainGroup = 63D4B9C62FD5753E00B0B747;
 			minimizedProjectReferenceProxies = 1;
+			packageReferences = (
+				A6DD57025192D9563F4C6292 /* XCRemoteSwiftPackageReference "supabase-swift" */,
+			);
 			preferredProjectObjectVersion = 77;
 			productRefGroup = 63D4B9D02FD5753E00B0B747 /* Products */;
 			projectDirPath = "";
@@ -331,6 +335,7 @@
 				MTL_FAST_MATH = YES;
 				ONLY_ACTIVE_ARCH = YES;
 				SDKROOT = iphoneos;
+				STRING_CATALOG_GENERATE_SYMBOLS = YES;
 				SWIFT_ACTIVE_COMPILATION_CONDITIONS = "DEBUG $(inherited)";
 				SWIFT_OPTIMIZATION_LEVEL = "-Onone";
 			};
@@ -390,6 +395,7 @@
 				MTL_ENABLE_DEBUG_INFO = NO;
 				MTL_FAST_MATH = YES;
 				SDKROOT = iphoneos;
+				STRING_CATALOG_GENERATE_SYMBOLS = YES;
 				SWIFT_COMPILATION_MODE = wholemodule;
 				VALIDATE_PRODUCT = YES;
 			};
@@ -406,17 +412,15 @@
 				DEVELOPMENT_TEAM = ZWRUGGAQG7;
 				ENABLE_PREVIEWS = YES;
 				GENERATE_INFOPLIST_FILE = YES;
-				INFOPLIST_KEY_UIApplicationSceneManifest_Generation = YES;
+				INFOPLIST_KEY_LSApplicationCategoryType = "public.app-category.productivity";
 				INFOPLIST_KEY_UIApplicationSupportsIndirectInputEvents = YES;
-				INFOPLIST_KEY_UILaunchScreen_Generation = YES;
-				INFOPLIST_KEY_UISupportedInterfaceOrientations_iPad = "UIInterfaceOrientationPortrait UIInterfaceOrientationPortraitUpsideDown UIInterfaceOrientationLandscapeLeft UIInterfaceOrientationLandscapeRight";
-				INFOPLIST_KEY_UISupportedInterfaceOrientations_iPhone = "UIInterfaceOrientationPortrait UIInterfaceOrientationLandscapeLeft UIInterfaceOrientationLandscapeRight";
+				INFOPLIST_KEY_UISupportedInterfaceOrientations = "UIInterfaceOrientationLandscapeLeft UIInterfaceOrientationLandscapeRight UIInterfaceOrientationPortrait UIInterfaceOrientationPortraitUpsideDown";
 				LD_RUNPATH_SEARCH_PATHS = (
 					"$(inherited)",
 					"@executable_path/Frameworks",
 				);
 				MARKETING_VERSION = 1.0;
-				PRODUCT_BUNDLE_IDENTIFIER = "com.jyotil.widgettodo";
+				PRODUCT_BUNDLE_IDENTIFIER = com.jyotil.widgettodo;
 				PRODUCT_NAME = "$(TARGET_NAME)";
 				STRING_CATALOG_GENERATE_SYMBOLS = YES;
 				SWIFT_APPROACHABLE_CONCURRENCY = YES;
@@ -439,17 +443,15 @@
 				DEVELOPMENT_TEAM = ZWRUGGAQG7;
 				ENABLE_PREVIEWS = YES;
 				GENERATE_INFOPLIST_FILE = YES;
-				INFOPLIST_KEY_UIApplicationSceneManifest_Generation = YES;
+				INFOPLIST_KEY_LSApplicationCategoryType = "public.app-category.productivity";
 				INFOPLIST_KEY_UIApplicationSupportsIndirectInputEvents = YES;
-				INFOPLIST_KEY_UILaunchScreen_Generation = YES;
-				INFOPLIST_KEY_UISupportedInterfaceOrientations_iPad = "UIInterfaceOrientationPortrait UIInterfaceOrientationPortraitUpsideDown UIInterfaceOrientationLandscapeLeft UIInterfaceOrientationLandscapeRight";
-				INFOPLIST_KEY_UISupportedInterfaceOrientations_iPhone = "UIInterfaceOrientationPortrait UIInterfaceOrientationLandscapeLeft UIInterfaceOrientationLandscapeRight";
+				INFOPLIST_KEY_UISupportedInterfaceOrientations = "UIInterfaceOrientationLandscapeLeft UIInterfaceOrientationLandscapeRight UIInterfaceOrientationPortrait UIInterfaceOrientationPortraitUpsideDown";
 				LD_RUNPATH_SEARCH_PATHS = (
 					"$(inherited)",
 					"@executable_path/Frameworks",
 				);
 				MARKETING_VERSION = 1.0;
-				PRODUCT_BUNDLE_IDENTIFIER = "com.jyotil.widgettodo";
+				PRODUCT_BUNDLE_IDENTIFIER = com.jyotil.widgettodo;
 				PRODUCT_NAME = "$(TARGET_NAME)";
 				STRING_CATALOG_GENERATE_SYMBOLS = YES;
 				SWIFT_APPROACHABLE_CONCURRENCY = YES;
@@ -554,6 +556,25 @@
 			defaultConfigurationName = Release;
 		};
 /* End XCConfigurationList section */
+
+/* Begin XCRemoteSwiftPackageReference section */
+		A6DD57025192D9563F4C6292 /* XCRemoteSwiftPackageReference "supabase-swift" */ = {
+			isa = XCRemoteSwiftPackageReference;
+			repositoryURL = "https://github.com/supabase/supabase-swift";
+			requirement = {
+				kind = upToNextMajorVersion;
+				minimumVersion = 2.0.0;
+			};
+		};
+/* End XCRemoteSwiftPackageReference section */
+
+/* Begin XCSwiftPackageProductDependency section */
+		4733C65F921E28B7012F0EA9 /* Supabase */ = {
+			isa = XCSwiftPackageProductDependency;
+			package = A6DD57025192D9563F4C6292 /* XCRemoteSwiftPackageReference "supabase-swift" */;
+			productName = Supabase;
+		};
+/* End XCSwiftPackageProductDependency section */
 	};
 	rootObject = 63D4B9C72FD5753E00B0B747 /* Project object */;
 }

@@ -1,0 +1,75 @@
+import Auth
+import Combine
+import Foundation
+import Supabase
+
+// Supabase dashboard requirement (not code): Auth → URL Configuration → Redirect URLs
+// must include `widgettodo://login-callback`, or magic link emails will fail to redirect
+// back into this app.
+
+final class AuthService: ObservableObject {
+    @Published var isAuthenticated = false
+    @Published var currentUser: User?
+    @Published var isSendingMagicLink = false
+    @Published var magicLinkSent = false
+    @Published var errorMessage: String?
+
+    private var authStateTask: Task<Void, Never>?
+
+    init() {
+        Task { await refreshSession() }
+        authStateTask = Task { [weak self] in
+            for await (_, session) in SupabaseManager.shared.client.auth.authStateChanges {
+                self?.isAuthenticated = session != nil
+                self?.currentUser = session?.user
+            }
+        }
+    }
+
+    deinit {
+        authStateTask?.cancel()
+    }
+
+    /// Checks for an already-persisted session on app launch — the Supabase SDK
+    /// stores sessions in the Keychain and refreshes them automatically.
+    func refreshSession() async {
+        do {
+            let session = try await SupabaseManager.shared.client.auth.session
+            isAuthenticated = true
+            currentUser = session.user
+        } catch {
+            isAuthenticated = false
+            currentUser = nil
+        }
+    }
+
+    func sendMagicLink(email: String) async {
+        isSendingMagicLink = true
+        errorMessage = nil
+        defer { isSendingMagicLink = false }
+
+        do {
+            try await SupabaseManager.shared.client.auth.signInWithOTP(
+                email: email,
+                redirectTo: URL(string: "widgettodo://login-callback")
+            )
+            magicLinkSent = true
+        } catch {
+            errorMessage = error.localizedDescription
+        }
+    }
+
+    /// Completes the magic link sign-in from the `widgettodo://login-callback` deep link.
+    /// `authStateChanges` above picks up the resulting session automatically.
+    func handleAuthCallback(url: URL) async {
+        do {
+            _ = try await SupabaseManager.shared.client.auth.session(from: url)
+        } catch {
+            errorMessage = error.localizedDescription
+        }
+    }
+
+    func signOut() async {
+        try? await SupabaseManager.shared.client.auth.signOut()
+    }
+}

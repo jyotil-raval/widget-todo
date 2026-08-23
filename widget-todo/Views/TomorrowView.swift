@@ -114,6 +114,7 @@ struct TomorrowView: View {
     private func moveToToday(_ item: TodoItem) {
         item.category = .today
         item.assignedToTomorrowOn = nil
+        item.updatedAt = Date()
         try? modelContext.save()
         WidgetCenter.shared.reloadAllTimelines()
     }

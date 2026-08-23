@@ -1,18 +1,35 @@
 import SwiftUI
 import SwiftData
+import Supabase
+import Auth
 
 @main
 struct widget_todoApp: App {
     @Environment(\.scenePhase) private var scenePhase
+    @StateObject private var authService = AuthService()
 
     var body: some Scene {
         WindowGroup {
-            MainTabView()
+            Group {
+                if authService.isAuthenticated {
+                    MainTabView()
+                } else {
+                    AuthView()
+                }
+            }
+            .environmentObject(authService)
+            .onOpenURL { url in
+                Task { try await SupabaseManager.shared.client.auth.session(from: url) }
+            }
         }
         .modelContainer(SharedDataStore.shared.container)
         .onChange(of: scenePhase) { _, newPhase in
             if newPhase == .active {
-                MigrationService.migrate(in: SharedDataStore.shared.container.mainContext)
+                let context = SharedDataStore.shared.container.mainContext
+                MigrationService.migrate(in: context)
+                Task {
+                    await SyncService.sync(context: context)
+                }
             }
         }
     }

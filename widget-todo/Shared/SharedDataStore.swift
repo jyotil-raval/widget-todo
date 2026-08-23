@@ -7,7 +7,7 @@ final class SharedDataStore {
     let container: ModelContainer
 
     private init() {
-        let schema = Schema(versionedSchema: TodoSchemaV2.self)
+        let schema = Schema(versionedSchema: TodoSchemaV3.self)
 
         guard let appGroupURL = FileManager.default.containerURL(
             forSecurityApplicationGroupIdentifier: "group.com.jyotil.widgettodo"

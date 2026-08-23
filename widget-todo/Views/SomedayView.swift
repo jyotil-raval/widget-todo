@@ -137,6 +137,7 @@ struct SomedayView: View {
         item.assignedToTomorrowOn = (category == .tomorrow)
             ? Calendar.current.startOfDay(for: Date())
             : nil
+        item.updatedAt = Date()
         try? modelContext.save()
         WidgetCenter.shared.reloadAllTimelines()
     }
@@ -146,6 +147,7 @@ struct SomedayView: View {
         for item in somedayItems where selection.contains(item.id) {
             item.category = category
             item.assignedToTomorrowOn = (category == .tomorrow) ? today : nil
+            item.updatedAt = Date()
         }
         selection.removeAll()
         withAnimation { editMode = .inactive }
