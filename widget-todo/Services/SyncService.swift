@@ -121,7 +121,10 @@ struct SyncService {
             try context.save()
             WidgetCenter.shared.reloadAllTimelines()
         } catch {
-            print("SyncService: push error: \(error)")
+            // Log a stable type classification only — PostgREST/HTTP errors can carry
+            // response bodies (query details, other rows) in their full description,
+            // which shouldn't end up in console/crash logs even for debug builds.
+            print("SyncService: push error: \(type(of: error))")
             return
         }
     }
