@@ -1,7 +1,5 @@
 import SwiftUI
 import SwiftData
-import Supabase
-import Auth
 
 @main
 struct widget_todoApp: App {
@@ -19,7 +17,8 @@ struct widget_todoApp: App {
             }
             .environmentObject(authService)
             .onOpenURL { url in
-                Task { try await SupabaseManager.shared.client.auth.session(from: url) }
+                guard url.scheme == "widgettodo", url.host == "login-callback" else { return }
+                Task { await authService.handleAuthCallback(url: url) }
             }
         }
         .modelContainer(SharedDataStore.shared.container)

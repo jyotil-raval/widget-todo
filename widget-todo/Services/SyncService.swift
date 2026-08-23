@@ -33,6 +33,7 @@ struct TodoRemoteItem: Codable {
 
 struct SyncService {
     private static let table = "todo_items"
+    private static let lastSyncedUserIDKey = "SyncService.lastSyncedUserID"
 
     static func push(items: [TodoItem]) async throws {
         guard !items.isEmpty else { return }
@@ -74,6 +75,21 @@ struct SyncService {
     /// Called opportunistically on app foreground — swallows errors (e.g. offline, signed out)
     /// the same way `MigrationService.migrate` does, since sync failures shouldn't block the UI.
     static func sync(context: ModelContext) async {
+        do {
+            // The local SwiftData store is a single shared file with no per-user scoping.
+            // If the signed-in identity changed since the last sync (different account, or a
+            // stale store left over from a previous session), the old rows don't belong to the
+            // current user — purge them before pushing anything, or they'd leak into the new
+            // account's remote data (and stay visible locally/in the widget either way).
+            let userId = try await SupabaseManager.shared.client.auth.session.user.id
+            if UserDefaults.standard.string(forKey: lastSyncedUserIDKey) != userId.uuidString {
+                purgeLocalStore(context: context)
+                UserDefaults.standard.set(userId.uuidString, forKey: lastSyncedUserIDKey)
+            }
+        } catch {
+            return
+        }
+
         guard let localItems = try? context.fetch(FetchDescriptor<TodoItem>()) else { return }
 
         do {
@@ -103,6 +119,23 @@ struct SyncService {
         } catch {
             return
         }
+    }
+
+    /// Deletes every local task and refreshes the widget. Called when the signed-in identity
+    /// changes (see `sync`) and from `AuthService.signOut` so the previous account's tasks
+    /// don't linger on screen — or in the widget — after sign-out.
+    static func purgeLocalStore(context: ModelContext) {
+        guard let items = try? context.fetch(FetchDescriptor<TodoItem>()) else { return }
+        guard !items.isEmpty else { return }
+        for item in items { context.delete(item) }
+        try? context.save()
+        WidgetCenter.shared.reloadAllTimelines()
+    }
+
+    /// Clears the remembered signed-in identity so the next `sync` re-evaluates ownership
+    /// from scratch rather than trusting stale state left over from before a sign-out.
+    static func forgetSyncedIdentity() {
+        UserDefaults.standard.removeObject(forKey: lastSyncedUserIDKey)
     }
 
     private static func apply(_ remote: TodoRemoteItem, to item: TodoItem) {

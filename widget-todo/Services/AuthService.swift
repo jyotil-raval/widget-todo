@@ -2,6 +2,7 @@ import Auth
 import Combine
 import Foundation
 import Supabase
+import SwiftData
 
 // Supabase dashboard requirement (not code): Auth → URL Configuration → Redirect URLs
 // must include `widgettodo://login-callback`, or magic link emails will fail to redirect
@@ -69,7 +70,12 @@ final class AuthService: ObservableObject {
         }
     }
 
+    /// Signs out and immediately wipes the local store so the outgoing account's tasks
+    /// don't linger on screen — or in the widget — before the next foreground sync would
+    /// otherwise have caught the identity change (see `SyncService.sync`).
     func signOut() async {
         try? await SupabaseManager.shared.client.auth.signOut()
+        SyncService.purgeLocalStore(context: SharedDataStore.shared.container.mainContext)
+        SyncService.forgetSyncedIdentity()
     }
 }
