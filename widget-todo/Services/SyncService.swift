@@ -100,7 +100,6 @@ struct SyncService {
         // row-level security instead of failing loudly, so check explicitly rather than
         // let that surface as a confusing "permission denied".
         guard (try? await SupabaseManager.shared.client.auth.session) != nil else {
-            print("SyncService: no active session, skipping sync")
             return
         }
 
