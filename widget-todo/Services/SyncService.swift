@@ -132,10 +132,12 @@ struct SyncService {
             try context.save()
             WidgetCenter.shared.reloadAllTimelines()
         } catch {
-            // Log a stable type classification only — PostgREST/HTTP errors can carry
-            // response bodies (query details, other rows) in their full description,
-            // which shouldn't end up in console/crash logs even for debug builds.
-            print("SyncService: push error: \(type(of: error))")
+            print("SyncService: push error: \(error)")
+            print("SyncService: push error localizedDescription: \(error.localizedDescription)")
+            if let pgError = error as? PostgrestError {
+                print("SyncService: postgrest message: \(pgError.message)")
+                print("SyncService: postgrest code: \(pgError.code ?? "nil")")
+            }
             return
         }
     }

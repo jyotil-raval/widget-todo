@@ -28,14 +28,18 @@ final class AuthService: ObservableObject {
                     print("AuthService: isAuthenticated=\(self.isAuthenticated), user=\(String(describing: self.currentUser?.id))")
                 }
                 if session != nil {
-                    let result = try? await SupabaseManager.shared.client
-                        .from("todo_items")
-                        .select("id")
-                        .limit(1)
-                        .execute()
-                    // Log status/success only — the response body carries actual task rows
-                    // (titles/notes), which shouldn't end up in console/crash logs.
-                    print("SyncService: connection test status=\(result?.status ?? -1), success=\(result != nil)")
+                    do {
+                        let result = try await SupabaseManager.shared.client
+                            .from("todo_items")
+                            .select("id")
+                            .limit(1)
+                            .execute()
+                        // Log status/success only — the response body carries actual task rows
+                        // (titles/notes), which shouldn't end up in console/crash logs.
+                        print("SyncService: connection test status=\(result.status), success=true")
+                    } catch {
+                        print("SyncService: connection test error: \(error)")
+                    }
                 }
             }
         }
