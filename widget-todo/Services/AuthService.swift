@@ -33,8 +33,9 @@ final class AuthService: ObservableObject {
                         .select("id")
                         .limit(1)
                         .execute()
-                    print("SyncService: connection test status=\(result?.status ?? -1)")
-                    print("SyncService: connection test data=\(String(data: result?.data ?? Data(), encoding: .utf8) ?? "nil")")
+                    // Log status/success only — the response body carries actual task rows
+                    // (titles/notes), which shouldn't end up in console/crash logs.
+                    print("SyncService: connection test status=\(result?.status ?? -1), success=\(result != nil)")
                 }
             }
         }
