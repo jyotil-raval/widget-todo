@@ -39,6 +39,9 @@ struct SomedayView: View {
                                         modelContext.delete(item)
                                         try? modelContext.save()
                                         WidgetCenter.shared.reloadAllTimelines()
+                                        Task {
+                                            await SyncService.sync(context: modelContext)
+                                        }
                                     } label: {
                                         Label("Delete", systemImage: "trash")
                                     }
@@ -130,6 +133,9 @@ struct SomedayView: View {
         newTaskTitle = ""
         try? modelContext.save()
         WidgetCenter.shared.reloadAllTimelines()
+        Task {
+            await SyncService.sync(context: modelContext)
+        }
     }
 
     private func promote(_ item: TodoItem, to category: TaskCategory) {
@@ -140,6 +146,9 @@ struct SomedayView: View {
         item.updatedAt = Date()
         try? modelContext.save()
         WidgetCenter.shared.reloadAllTimelines()
+        Task {
+            await SyncService.sync(context: modelContext)
+        }
     }
 
     private func promoteSelected(to category: TaskCategory) {
@@ -153,5 +162,8 @@ struct SomedayView: View {
         withAnimation { editMode = .inactive }
         try? modelContext.save()
         WidgetCenter.shared.reloadAllTimelines()
+        Task {
+            await SyncService.sync(context: modelContext)
+        }
     }
 }

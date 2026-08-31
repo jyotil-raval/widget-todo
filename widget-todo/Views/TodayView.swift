@@ -34,6 +34,9 @@ struct TodayView: View {
                                         modelContext.delete(item)
                                         try? modelContext.save()
                                         WidgetCenter.shared.reloadAllTimelines()
+                                        Task {
+                                            await SyncService.sync(context: modelContext)
+                                        }
                                     } label: {
                                         Label("Delete", systemImage: "trash")
                                     }
@@ -102,6 +105,9 @@ struct TodayView: View {
         newTaskTitle = ""
         try? modelContext.save()
         WidgetCenter.shared.reloadAllTimelines()
+        Task {
+            await SyncService.sync(context: modelContext)
+        }
     }
 
     private func completeItem(_ item: TodoItem) {
@@ -109,6 +115,9 @@ struct TodayView: View {
         item.complete()
         try? modelContext.save()
         WidgetCenter.shared.reloadAllTimelines()
+        Task {
+            await SyncService.sync(context: modelContext)
+        }
     }
 
     private func moveToTomorrow(_ item: TodoItem) {
@@ -117,5 +126,8 @@ struct TodayView: View {
         item.updatedAt = Date()
         try? modelContext.save()
         WidgetCenter.shared.reloadAllTimelines()
+        Task {
+            await SyncService.sync(context: modelContext)
+        }
     }
 }

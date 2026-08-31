@@ -1,7 +1,6 @@
 import Auth
 import Combine
 import Foundation
-import PostgREST
 import Supabase
 import SwiftData
 
@@ -26,20 +25,6 @@ final class AuthService: ObservableObject {
                 self?.currentUser = session?.user
                 if let self {
                     print("AuthService: isAuthenticated=\(self.isAuthenticated), user=\(String(describing: self.currentUser?.id))")
-                }
-                if session != nil {
-                    do {
-                        let result = try await SupabaseManager.shared.client
-                            .from("todo_items")
-                            .select("id")
-                            .limit(1)
-                            .execute()
-                        // Log status/success only — the response body carries actual task rows
-                        // (titles/notes), which shouldn't end up in console/crash logs.
-                        print("SyncService: connection test status=\(result.status), success=true")
-                    } catch {
-                        print("SyncService: connection test error: \(error)")
-                    }
                 }
             }
         }
