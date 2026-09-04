@@ -22,41 +22,43 @@ struct TomorrowView: View {
 
     var body: some View {
         NavigationStack {
-            Group {
+            List {
                 if tomorrowItems.isEmpty && visibleGhosts.isEmpty {
                     EmptyTasksView(title: "No tasks", systemImage: "calendar")
+                        .listRowSeparator(.hidden)
                 } else {
-                    List {
-                        ForEach(tomorrowItems) { item in
-                            TaskRowLabel(title: item.title)
-                                .swipeActions(edge: .trailing, allowsFullSwipe: true) {
-                                    Button(role: .destructive) {
-                                        modelContext.delete(item)
-                                        try? modelContext.save()
-                                        WidgetCenter.shared.reloadAllTimelines()
-                                        Task {
-                                            await SyncService.sync(context: modelContext)
-                                        }
-                                    } label: {
-                                        Label("Delete", systemImage: "trash")
+                    ForEach(tomorrowItems) { item in
+                        TaskRowLabel(title: item.title)
+                            .swipeActions(edge: .trailing, allowsFullSwipe: true) {
+                                Button(role: .destructive) {
+                                    modelContext.delete(item)
+                                    try? modelContext.save()
+                                    WidgetCenter.shared.reloadAllTimelines()
+                                    Task {
+                                        await SyncService.sync(context: modelContext)
                                     }
-                                    .tint(.red)
+                                } label: {
+                                    Label("Delete", systemImage: "trash")
                                 }
-                                .swipeActions(edge: .leading, allowsFullSwipe: true) {
-                                    Button {
-                                        actionItem = item
-                                    } label: {
-                                        Label("Options", systemImage: "ellipsis.circle")
-                                    }
-                                    .tint(Color.accent)
+                                .tint(.red)
+                            }
+                            .swipeActions(edge: .leading, allowsFullSwipe: true) {
+                                Button {
+                                    actionItem = item
+                                } label: {
+                                    Label("Options", systemImage: "ellipsis.circle")
                                 }
-                        }
-                        ForEach(visibleGhosts) { ghost in
-                            TaskRowLabel(title: ghost.title, isCompleted: true)
-                        }
+                                .tint(Color.accent)
+                            }
                     }
-                    .taskListStyle()
+                    ForEach(visibleGhosts) { ghost in
+                        TaskRowLabel(title: ghost.title, isCompleted: true)
+                    }
                 }
+            }
+            .taskListStyle()
+            .refreshable {
+                await SyncService.sync(context: modelContext)
             }
             .navigationTitle("Tomorrow")
             .navigationBarTitleDisplayMode(.large)

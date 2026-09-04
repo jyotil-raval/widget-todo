@@ -18,40 +18,42 @@ struct SomedayView: View {
 
     var body: some View {
         NavigationStack {
-            Group {
+            List(selection: $selection) {
                 if somedayItems.isEmpty {
                     EmptyTasksView(title: "Nothing here", systemImage: "tray", hint: "Tasks you save for later land here")
+                        .listRowSeparator(.hidden)
                 } else {
-                    List(selection: $selection) {
-                        ForEach(somedayItems) { item in
-                            TaskRowLabel(title: item.title)
-                                .tag(item.id)
-                                .swipeActions(edge: .leading, allowsFullSwipe: false) {
-                                    Button {
-                                        promotingItem = item
-                                    } label: {
-                                        Label("Move", systemImage: "arrow.up.circle")
-                                    }
-                                    .tint(Color.accent)
+                    ForEach(somedayItems) { item in
+                        TaskRowLabel(title: item.title)
+                            .tag(item.id)
+                            .swipeActions(edge: .leading, allowsFullSwipe: false) {
+                                Button {
+                                    promotingItem = item
+                                } label: {
+                                    Label("Move", systemImage: "arrow.up.circle")
                                 }
-                                .swipeActions(edge: .trailing, allowsFullSwipe: true) {
-                                    Button(role: .destructive) {
-                                        modelContext.delete(item)
-                                        try? modelContext.save()
-                                        WidgetCenter.shared.reloadAllTimelines()
-                                        Task {
-                                            await SyncService.sync(context: modelContext)
-                                        }
-                                    } label: {
-                                        Label("Delete", systemImage: "trash")
+                                .tint(Color.accent)
+                            }
+                            .swipeActions(edge: .trailing, allowsFullSwipe: true) {
+                                Button(role: .destructive) {
+                                    modelContext.delete(item)
+                                    try? modelContext.save()
+                                    WidgetCenter.shared.reloadAllTimelines()
+                                    Task {
+                                        await SyncService.sync(context: modelContext)
                                     }
-                                    .tint(.red)
+                                } label: {
+                                    Label("Delete", systemImage: "trash")
                                 }
-                        }
+                                .tint(.red)
+                            }
                     }
-                    .environment(\.editMode, $editMode)
-                    .taskListStyle()
                 }
+            }
+            .environment(\.editMode, $editMode)
+            .taskListStyle()
+            .refreshable {
+                await SyncService.sync(context: modelContext)
             }
             .navigationTitle("Someday")
             .navigationBarTitleDisplayMode(.large)

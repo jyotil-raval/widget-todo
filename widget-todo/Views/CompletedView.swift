@@ -48,6 +48,9 @@ struct CompletedView: View {
                         }
                     }
                     .taskListStyle()
+                    .refreshable {
+                        await SyncService.sync(context: modelContext)
+                    }
                 }
             }
             .navigationTitle("Completed")
