@@ -153,6 +153,39 @@ extension View {
     }
 }
 
+// MARK: - Bulk delete
+
+/// Inline "Deleting…" indicator shown in a bulk-action bar while background
+/// `deleteTask` calls for a batch are still in flight.
+struct BulkDeleteProgressView: View {
+    var body: some View {
+        HStack(spacing: 8) {
+            ProgressView()
+                .controlSize(.small)
+            Text("Deleting…")
+                .font(.subheadline)
+                .foregroundStyle(.secondary)
+        }
+    }
+}
+
+extension View {
+    /// Confirmation dialog for a destructive bulk-delete action, shared by every
+    /// multi-select bulk-delete flow (Someday, Completed).
+    func bulkDeleteConfirmation(isPresented: Binding<Bool>, count: Int, onConfirm: @escaping () -> Void) -> some View {
+        confirmationDialog(
+            "Delete \(count) tasks?",
+            isPresented: isPresented,
+            titleVisibility: .visible
+        ) {
+            Button("Delete", role: .destructive) {
+                onConfirm()
+            }
+            Button("Cancel", role: .cancel) {}
+        }
+    }
+}
+
 // MARK: - Widget components
 
 /// Subtle leading accent for widget rows where multiple buckets appear together.

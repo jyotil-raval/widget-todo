@@ -34,6 +34,49 @@ struct TodoRemoteItem: Codable {
 struct SyncService {
     private static let table = "todo_items"
     private static let lastSyncedUserIDKey = "SyncService.lastSyncedUserID"
+    private static let pendingDeleteIDsKey = "SyncService.pendingDeleteIDs"
+
+    private static var pendingDeleteIDs: Set<UUID> {
+        get {
+            let raw = UserDefaults.standard.stringArray(forKey: pendingDeleteIDsKey) ?? []
+            return Set(raw.compactMap(UUID.init))
+        }
+        set {
+            UserDefaults.standard.set(newValue.map(\.uuidString), forKey: pendingDeleteIDsKey)
+        }
+    }
+
+    private static func markPendingDelete(_ id: UUID) {
+        var ids = pendingDeleteIDs
+        ids.insert(id)
+        pendingDeleteIDs = ids
+    }
+
+    private static func clearPendingDelete(_ id: UUID) {
+        var ids = pendingDeleteIDs
+        ids.remove(id)
+        pendingDeleteIDs = ids
+    }
+
+    /// Retries Supabase deletes that were tombstoned locally but never confirmed remotely
+    /// (e.g. offline at delete time). Runs before push/pull so a still-pending id can be
+    /// excluded from the merge below even if this retry also fails.
+    private static func retryPendingDeletes() async {
+        let ids = pendingDeleteIDs
+        guard !ids.isEmpty else { return }
+        for id in ids {
+            do {
+                try await SupabaseManager.shared.client
+                    .from(table)
+                    .delete()
+                    .eq("id", value: id)
+                    .execute()
+                clearPendingDelete(id)
+            } catch {
+                print("SyncService: pending delete retry error: \(error)")
+            }
+        }
+    }
 
     static func push(items: [TodoItem]) async throws {
         guard !items.isEmpty else { return }
@@ -103,16 +146,20 @@ struct SyncService {
             return
         }
 
+        await retryPendingDeletes()
+
         do {
             // Push first so brand-new local items exist remotely before the merge below.
             print("SyncService: pushing \(localItems.count) items")
             try await push(items: localItems)
             let remoteItems = try await pull()
+            let tombstoned = pendingDeleteIDs
 
             var localByID = Dictionary(uniqueKeysWithValues: localItems.map { ($0.id, $0) })
             var didChange = false
 
             for remote in remoteItems {
+                guard !tombstoned.contains(remote.id) else { continue }
                 if let local = localByID[remote.id] {
                     if remote.updatedAt > local.updatedAt {
                         apply(remote, to: local)
@@ -134,6 +181,29 @@ struct SyncService {
         }
     }
 
+    /// Deletes a task both locally and on Supabase. The item is removed locally
+    /// immediately; if the Supabase delete fails (e.g. offline), the id is tombstoned
+    /// via `markPendingDelete` so `sync()` retries it and `pull()`'s merge won't
+    /// reinsert the row in the meantime.
+    static func deleteTask(_ item: TodoItem, context: ModelContext) async {
+        let id = item.id
+        context.delete(item)
+        try? context.save()
+        WidgetCenter.shared.reloadAllTimelines()
+
+        markPendingDelete(id)
+        do {
+            try await SupabaseManager.shared.client
+                .from(table)
+                .delete()
+                .eq("id", value: id)
+                .execute()
+            clearPendingDelete(id)
+        } catch {
+            print("SyncService: delete error: \(error)")
+        }
+    }
+
     /// Deletes every local task and refreshes the widget. Called when the signed-in identity
     /// changes (see `sync`) and from `AuthService.signOut` so the previous account's tasks
     /// don't linger on screen — or in the widget — after sign-out.
@@ -142,6 +212,7 @@ struct SyncService {
         guard !items.isEmpty else { return }
         for item in items { context.delete(item) }
         try? context.save()
+        UserDefaults.standard.removeObject(forKey: pendingDeleteIDsKey)
         WidgetCenter.shared.reloadAllTimelines()
     }
 

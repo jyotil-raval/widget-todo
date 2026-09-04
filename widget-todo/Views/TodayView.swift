@@ -31,11 +31,8 @@ struct TodayView: View {
                         TaskRowLabel(title: item.title)
                             .swipeActions(edge: .trailing, allowsFullSwipe: true) {
                                 Button(role: .destructive) {
-                                    modelContext.delete(item)
-                                    try? modelContext.save()
-                                    WidgetCenter.shared.reloadAllTimelines()
                                     Task {
-                                        await SyncService.sync(context: modelContext)
+                                        await SyncService.deleteTask(item, context: modelContext)
                                     }
                                 } label: {
                                     Label("Delete", systemImage: "trash")

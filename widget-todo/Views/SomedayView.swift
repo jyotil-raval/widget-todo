@@ -9,6 +9,8 @@ struct SomedayView: View {
     @State private var editMode: EditMode = .inactive
     @State private var selection: Set<UUID> = []
     @State private var promotingItem: TodoItem?
+    @State private var showBulkDeleteConfirm = false
+    @State private var isBulkDeleting = false
 
     private var somedayItems: [TodoItem] {
         allItems
@@ -36,11 +38,8 @@ struct SomedayView: View {
                             }
                             .swipeActions(edge: .trailing, allowsFullSwipe: true) {
                                 Button(role: .destructive) {
-                                    modelContext.delete(item)
-                                    try? modelContext.save()
-                                    WidgetCenter.shared.reloadAllTimelines()
                                     Task {
-                                        await SyncService.sync(context: modelContext)
+                                        await SyncService.deleteTask(item, context: modelContext)
                                     }
                                 } label: {
                                     Label("Delete", systemImage: "trash")
@@ -58,29 +57,29 @@ struct SomedayView: View {
             .navigationTitle("Someday")
             .navigationBarTitleDisplayMode(.large)
             .toolbar {
-                if !somedayItems.isEmpty {
+                if somedayItems.count >= 2 && !editMode.isEditing {
                     ToolbarItem(placement: .topBarTrailing) {
-                        HStack(spacing: 16) {
-                            if !editMode.isEditing {
-                                TaskCountBadge(count: somedayItems.count)
-                            }
-                            Button(selection.isEmpty ? "Select" : "Select (\(selection.count))") {
-                                withAnimation {
-                                    if editMode.isEditing {
-                                        editMode = .inactive
-                                        selection.removeAll()
-                                    } else {
-                                        editMode = .active
-                                    }
+                        TaskCountBadge(count: somedayItems.count)
+                    }
+                }
+                if somedayItems.count >= 2 {
+                    ToolbarItem(placement: .topBarTrailing) {
+                        Button(selection.isEmpty ? "Select" : "Select (\(selection.count))") {
+                            withAnimation {
+                                if editMode.isEditing {
+                                    editMode = .inactive
+                                    selection.removeAll()
+                                } else {
+                                    editMode = .active
                                 }
                             }
-                            .font(.subheadline)
                         }
+                        .font(.subheadline)
                     }
                 }
             }
             .safeAreaInset(edge: .bottom) {
-                if editMode.isEditing && !selection.isEmpty {
+                if isBulkDeleting || (editMode.isEditing && !selection.isEmpty) {
                     multiSelectToolbar
                 } else if !editMode.isEditing {
                     TaskInputBar(text: $newTaskTitle, onSubmit: addTask)
@@ -102,19 +101,34 @@ struct SomedayView: View {
                 }
                 Button("Cancel", role: .cancel) {}
             }
+            .bulkDeleteConfirmation(isPresented: $showBulkDeleteConfirm, count: selection.count) {
+                deleteSelected()
+            }
         }
     }
 
     private var multiSelectToolbar: some View {
         HStack(spacing: 12) {
-            Button("Today") { promoteSelected(to: .today) }
+            if isBulkDeleting {
+                BulkDeleteProgressView()
+                Spacer()
+            } else {
+                Button("Today") { promoteSelected(to: .today) }
+                    .buttonStyle(.bordered)
+                Button("Tomorrow") { promoteSelected(to: .tomorrow) }
+                    .buttonStyle(.bordered)
+                Button(role: .destructive) {
+                    showBulkDeleteConfirm = true
+                } label: {
+                    Text("Delete")
+                }
                 .buttonStyle(.bordered)
-            Button("Tomorrow") { promoteSelected(to: .tomorrow) }
-                .buttonStyle(.bordered)
-            Spacer()
-            Text("\(selection.count) selected")
-                .font(.caption)
-                .foregroundStyle(.secondary)
+                .tint(.red)
+                Spacer()
+                Text("\(selection.count) selected")
+                    .font(.caption)
+                    .foregroundStyle(.secondary)
+            }
         }
         .padding(.horizontal, 20)
         .padding(.vertical, 14)
@@ -166,6 +180,19 @@ struct SomedayView: View {
         WidgetCenter.shared.reloadAllTimelines()
         Task {
             await SyncService.sync(context: modelContext)
+        }
+    }
+
+    private func deleteSelected() {
+        let itemsToDelete = somedayItems.filter { selection.contains($0.id) }
+        selection.removeAll()
+        withAnimation { editMode = .inactive }
+        isBulkDeleting = true
+        Task {
+            for item in itemsToDelete {
+                await SyncService.deleteTask(item, context: modelContext)
+            }
+            isBulkDeleting = false
         }
     }
 }
